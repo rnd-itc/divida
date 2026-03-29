@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#F7F3EC">
+<title>من يفعل ماذا — توزيع الأعباء</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{height:100%;-webkit-text-size-adjust:100%;}
+body{
+  min-height:100dvh;
+  background:#F7F3EC;
+  font-family:'Cairo',sans-serif;
+  color:#1C2B2B;
+  overscroll-behavior:none;
+  -webkit-tap-highlight-color:transparent;
+}
+
+#app{
+  direction:rtl;
+  min-height:100dvh;
+  background:#F7F3EC;
+  position:relative;
+  overflow-x:hidden;
+}
+
+#app::before{
+  content:'';
+  position:fixed;inset:0;
+  background-image:
+    radial-gradient(circle at 15% 85%,rgba(15,74,68,.06) 0%,transparent 55%),
+    radial-gradient(circle at 85% 10%,rgba(140,90,0,.05) 0%,transparent 55%),
+    radial-gradient(circle at 50% 50%,rgba(122,46,26,.03) 0%,transparent 70%);
+  pointer-events:none;z-index:0;
+}
+
+/* ── PROGRESS ── */
+#prog{
+  position:fixed;top:0;right:0;left:0;height:4px;
+  background:rgba(15,74,68,.1);z-index:100;
+}
+#prog-fill{
+  height:100%;
+  background:linear-gradient(270deg,#0F4A44,#8C5A00);
+  border-radius:2px 0 0 2px;
+  transition:width .4s cubic-bezier(.4,0,.2,1);
+}
+
+/* ── SCREENS ── */
+.screen{
+  min-height:100dvh;
+  display:flex;flex-direction:column;align-items:center;
+  padding:max(env(safe-area-inset-top),1.4rem) 1.15rem max(env(safe-area-inset-bottom),5rem);
+  position:relative;z-index:2;
+  animation:fade-up .3s ease;
+}
+@keyframes fade-up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.screen.hidden{display:none!important;}
+
+/* ── BACK ROW ── */
+.back-row{width:100%;max-width:520px;padding:.4rem 0 .8rem;display:flex;align-items:center;justify-content:space-between;}
+.back-btn{
+  background:rgba(15,74,68,.08);border:1px solid rgba(15,74,68,.15);
+  border-radius:50px;padding:7px 14px;
+  font-family:'Cairo',sans-serif;font-size:13px;font-weight:500;
+  color:#0F4A44;cursor:pointer;transition:background .15s;
+}
+.back-btn:active{background:rgba(15,74,68,.15);}
+
+.siren-btn{
+  background:#7A2E1A;border:none;border-radius:50px;
+  padding:7px 14px;
+  font-family:'Cairo',sans-serif;font-size:13px;font-weight:700;
+  color:#fff;cursor:pointer;
+  display:flex;align-items:center;gap:5px;
+  box-shadow:0 2px 8px rgba(122,46,26,.3);
+  transition:transform .12s;
+  animation:siren-pulse 2.5s ease-in-out infinite;
+}
+@keyframes siren-pulse{0%,100%{box-shadow:0 2px 8px rgba(122,46,26,.3)}50%{box-shadow:0 2px 18px rgba(122,46,26,.6)}}
+.siren-btn:active{transform:scale(.96);}
+
+/* ── TYPOGRAPHY ── */
+.eyebrow{
+  font-size:10px;font-weight:700;letter-spacing:2px;
+  color:rgba(15,74,68,.5);text-transform:uppercase;
+  margin-bottom:.5rem;text-align:center;
+}
+.title{
+  font-size:clamp(22px,6vw,28px);font-weight:900;
+  color:#1C2B2B;text-align:center;line-height:1.3;
+  margin-bottom:.4rem;
+}
+.sub{
+  font-size:clamp(13px,3.8vw,15px);
+  color:rgba(28,43,43,.5);text-align:center;
+  line-height:1.6;margin-bottom:1.4rem;
+}
+
+/* ── CARDS ── */
+.card{
+  width:100%;max-width:520px;
+  background:#fff;
+  border:1.5px solid rgba(28,43,43,.08);
+  border-radius:22px;
+  padding:1.3rem 1.2rem;
+  box-shadow:0 2px 16px rgba(28,43,43,.06);
+  margin-bottom:1rem;
+}
+
+/* ── SITUATION GRID ── */
+.sit-grid{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:9px;width:100%;max-width:520px;margin-bottom:1rem;
+}
+.sit-card{
+  background:#fff;
+  border:2px solid rgba(28,43,43,.08);
+  border-radius:20px;padding:15px 10px;
+  cursor:pointer;text-align:center;
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  box-shadow:0 2px 10px rgba(28,43,43,.05);
+  transition:border-color .18s,background .18s,transform .12s,box-shadow .18s;
+  user-select:none;
+}
+.sit-card:active{transform:scale(.95);}
+.sit-card.sel{
+  border-color:#0F4A44;
+  background:#E0F0EE;
+  box-shadow:0 4px 18px rgba(15,74,68,.15);
+}
+.sit-icon{font-size:clamp(28px,9vw,36px);line-height:1;}
+.sit-label{font-size:clamp(12px,3.5vw,14px);font-weight:700;color:#1C2B2B;line-height:1.3;}
+.sit-note{font-size:10px;color:rgba(28,43,43,.45);line-height:1.3;}
+
+.sit-card.full{grid-column:1/-1;flex-direction:row;padding:14px 18px;gap:14px;justify-content:flex-start;}
+.sit-card.full .sit-label{text-align:right;}
+.sit-card.full .sit-note{text-align:right;}
+.sit-card.full .sit-text{text-align:right;}
+
+/* ── KIDS SECTION ── */
+.count-ctrl{
+  width:26px;height:26px;border-radius:50%;
+  background:rgba(140,90,0,.12);border:1.5px solid rgba(140,90,0,.25);
+  font-family:'Cairo',sans-serif;font-size:16px;font-weight:700;
+  color:#8C5A00;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .12s;
+}
+.count-ctrl:active{background:rgba(140,90,0,.22);}
+
+/* ── NEEDS GRID ── */
+.needs-grid{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:8px;width:100%;max-width:520px;margin-bottom:1rem;
+}
+.need-btn{
+  background:#fff;border:2px solid rgba(28,43,43,.08);
+  border-radius:16px;padding:12px 8px;
+  cursor:pointer;text-align:center;
+  display:flex;flex-direction:column;align-items:center;gap:5px;
+  transition:border-color .15s,background .15s,transform .12s;
+  user-select:none;
+}
+.need-btn.sel{
+  border-color:#7A2E1A;background:#FCEAE4;
+}
+.need-btn:active{transform:scale(.95);}
+.need-icon{font-size:22px;line-height:1;}
+.need-lbl{font-size:clamp(11px,3.2vw,13px);font-weight:700;color:#1C2B2B;line-height:1.3;}
+
+/* ── MAIN BUTTON ── */
+.main-btn{
+  width:100%;max-width:340px;padding:15px;
+  border:none;border-radius:50px;
+  font-family:'Cairo',sans-serif;font-size:17px;font-weight:900;
+  color:#fff;cursor:pointer;
+  background:linear-gradient(135deg,#0F4A44,#1A6B62);
+  box-shadow:0 5px 22px rgba(15,74,68,.3);
+  transition:transform .12s,opacity .2s;
+  margin-top:auto;
+}
+.main-btn:active{transform:scale(.97);}
+.main-btn:disabled{opacity:.3;cursor:default;}
+
+.ghost-btn{
+  background:none;border:2px solid rgba(15,74,68,.2);
+  border-radius:50px;padding:11px 26px;
+  font-family:'Cairo',sans-serif;font-size:14px;font-weight:500;
+  color:rgba(15,74,68,.6);cursor:pointer;
+  transition:border-color .15s,color .15s;
+}
+.ghost-btn:active{border-color:#0F4A44;color:#0F4A44;}
+
+/* ── TASK DIVISION ── */
+.person-block{
+  width:100%;max-width:520px;
+  background:#fff;
+  border-radius:22px;
+  box-shadow:0 2px 16px rgba(28,43,43,.07);
+  margin-bottom:10px;
+  overflow:hidden;
+}
+.person-hdr{
+  padding:14px 18px;
+  display:flex;align-items:center;gap:10px;
+}
+.person-avatar{
+  width:42px;height:42px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;flex-shrink:0;
+}
+.person-name{
+  font-size:clamp(16px,5vw,19px);font-weight:900;color:#fff;
+  line-height:1;
+}
+.person-role{font-size:12px;font-weight:500;color:rgba(255,255,255,.7);margin-top:2px;}
+.person-tasks{padding:4px 14px 14px;}
+.task-item{
+  display:flex;align-items:flex-start;gap:10px;
+  padding:9px 6px;
+  border-bottom:1px solid rgba(28,43,43,.06);
+}
+.task-item:last-child{border-bottom:none;}
+.task-check{
+  width:22px;height:22px;border-radius:6px;flex-shrink:0;
+  border:2px solid rgba(28,43,43,.15);
+  cursor:pointer;margin-top:1px;
+  transition:background .15s,border-color .15s;
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;color:transparent;
+}
+.task-check.done{
+  background:#0F4A44;border-color:#0F4A44;color:#fff;
+}
+.task-txt{
+  font-size:clamp(13px,3.8vw,15px);font-weight:500;
+  color:#1C2B2B;line-height:1.5;flex:1;
+  transition:opacity .2s,text-decoration .2s;
+}
+.task-txt.done{opacity:.38;text-decoration:line-through;}
+
+.ph-teal{background:linear-gradient(135deg,#0F4A44,#1A6B62);}
+.ph-amber{background:linear-gradient(135deg,#7A4A00,#B07200);}
+.ph-slate{background:linear-gradient(135deg,#2A3A4A,#445566);}
+.ph-terra{background:linear-gradient(135deg,#7A2E1A,#A84020);}
+
+.alone-note{
+  width:100%;max-width:520px;
+  background:#FFF0D0;
+  border:1.5px solid rgba(140,90,0,.25);
+  border-radius:16px;padding:1rem 1.2rem;
+  margin-bottom:1rem;
+  font-size:clamp(13px,3.8vw,15px);
+  color:#8C5A00;line-height:1.7;
+}
+.alone-note strong{font-weight:700;display:block;margin-bottom:4px;}
+
+.help-grid{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:8px;width:100%;max-width:520px;margin-bottom:1rem;
+}
+.help-card{
+  background:#fff;border:1.5px solid rgba(28,43,43,.08);
+  border-radius:16px;padding:12px;
+  text-align:center;
+}
+.help-icon{font-size:20px;margin-bottom:4px;}
+.help-lbl{font-size:12px;font-weight:700;color:#1C2B2B;margin-bottom:2px;}
+.help-val{font-size:12px;color:rgba(28,43,43,.5);}
+
+/* ── SIREN SCREEN ── */
+.siren-screen{
+  position:fixed;inset:0;
+  z-index:500;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:flex-start;
+  padding:max(env(safe-area-inset-top),1rem) 1rem max(env(safe-area-inset-bottom),2rem);
+  background:#7A2E1A;
+  animation:fade-up .2s ease;
+}
+.siren-screen.hidden{display:none!important;}
+.siren-hdr{
+  width:100%;max-width:520px;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:.5rem 0 1rem;
+}
+.siren-close{
+  background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);
+  border-radius:50px;padding:7px 16px;
+  font-family:'Cairo',sans-serif;font-size:13px;font-weight:500;
+  color:#fff;cursor:pointer;
+}
+.siren-title{
+  font-size:clamp(20px,6vw,26px);font-weight:900;
+  color:#fff;text-align:center;
+  margin-bottom:1.2rem;
+  text-shadow:0 2px 12px rgba(0,0,0,.2);
+}
+.siren-cards{
+  display:flex;flex-direction:column;gap:10px;
+  width:100%;max-width:520px;
+}
+.siren-card{
+  background:rgba(255,255,255,.12);
+  border:1.5px solid rgba(255,255,255,.22);
+  border-radius:20px;padding:1.1rem 1.2rem;
+}
+.siren-card-hdr{
+  display:flex;align-items:center;gap:8px;margin-bottom:.7rem;
+}
+.siren-card-icon{font-size:20px;}
+.siren-card-name{font-size:16px;font-weight:900;color:#fff;}
+.siren-task-list{display:flex;flex-direction:column;gap:6px;}
+.siren-task{
+  font-size:clamp(14px,4vw,16px);font-weight:500;
+  color:rgba(255,255,255,.88);line-height:1.5;
+  display:flex;align-items:flex-start;gap:8px;
+}
+.siren-bullet{
+  width:6px;height:6px;border-radius:50%;
+  background:rgba(255,255,255,.5);flex-shrink:0;margin-top:8px;
+}
+.siren-single-note{
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);
+  border-radius:16px;padding:1rem 1.2rem;
+  font-size:clamp(15px,4.5vw,18px);font-weight:700;color:#fff;
+  text-align:center;line-height:1.6;
+  width:100%;max-width:520px;
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="prog"><div id="prog-fill" style="width:0%"></div></div>
+  <div id="root"></div>
+  <div class="siren-screen hidden" id="siren-screen"></div>
+</div>
+
+<script>
+(function(){
+
+/* ════ DATA ════ */
+
+var SITUATIONS=[
+  {id:'two',       icon:'👫', label:'كلا الوالدين في البيت',     note:'كلاكما موجودان ومتاحان'},
+  {id:'one_mil',   icon:'🪖', label:'أحدكما في الخدمة العسكرية', note:'والد/ة واحد/ة مع الأطفال'},
+  {id:'single',    icon:'💪', label:'أسرة أحادية الوالد',         note:'والد/ة بدون شريك/ة', full:true},
+  {id:'two_mil',   icon:'🎖', label:'كلاهما في الخدمة',           note:'هناك دعم خارجي', full:true},
+  {id:'one_avail', icon:'🤒', label:'أحدكما غير متاح/ة',          note:'مريض/ة / يعمل / في سفر'},
+  {id:'extended',  icon:'🏠', label:'وقت ممتد في البيت',          note:'روتين طوارئ مطوّل'},
+];
+
+var AGE_GROUPS=[
+  {id:'baby',  icon:'👶', label:'رضيع/ة',   age:'0–2'},
+  {id:'small', icon:'🧒', label:'صغير/ة',   age:'2–6'},
+  {id:'mid',   icon:'🧑', label:'طفل/ة',    age:'6–12'},
+  {id:'teen',  icon:'👦', label:'مراهق/ة',  age:'12+'},
+];
+
+var NEEDS=[
+  {id:'food',    icon:'🍳', label:'الطعام / الوجبات'},
+  {id:'sleep',   icon:'😴', label:'النوم / الليل'},
+  {id:'emo',     icon:'💛', label:'مشاعر الأطفال'},
+  {id:'school',  icon:'📚', label:'الدراسة / الروتين'},
+  {id:'shelter', icon:'🏃', label:'ملجأ آمن / إنذارات'},
+  {id:'house',   icon:'🧹', label:'إدارة المنزل'},
+  {id:'self',    icon:'🧘', label:'احتياجاتنا'},
+  {id:'outside', icon:'📞', label:'التواصل مع المحيط'},
+];
+
+/* ── TASK ENGINE ── */
+
+function buildTasks(sit, kids, needs){
+  var hasBaby  = kids.baby  > 0;
+  var hasSmall = kids.small > 0;
+  var hasMid   = kids.mid   > 0;
+  var hasTeen  = kids.teen  > 0;
+  var anyKid   = hasBaby||hasSmall||hasMid||hasTeen;
+  var blocks=[];
+
+  /* ──── كلا الوالدين في البيت ──── */
+  if(sit==='two'||sit==='extended'){
+    var A=[], B=[];
+
+    if(needs.food){
+      A.push('تخطيط وجبات الأسبوع القادم وإعداد قائمة التسوق');
+      B.push('تحضير الوجبات والطعام للأطفال — '+(hasBaby?'بما فيها طعام الرضيع/ة':'مما هو متوفر في البيت'));
+    }
+    if(needs.sleep){
+      if(hasBaby){A.push('نوبة ليلية مع الرضيع/ة — التناوب كل 3 ساعات');}
+      if(hasSmall||hasMid){B.push('روتين مسائي للأطفال الصغار — حمام، قصة، نوم');}
+      if(hasTeen){A.push('محادثة مع المراهق/ة عما يمنعه/ا من النوم');}
+    }
+    if(needs.emo){
+      B.push('وقت شخصي مع كل طفل/ة — 10 دقائق على انفراد');
+      A.push('مراقبة السلوكيات غير المعتادة — تراجع، عصبية، مخاوف');
+      if(hasTeen){B.push('محادثة مفتوحة مع المراهق/ة — حتى لو كانت قصيرة');}
+    }
+    if(needs.school){
+      A.push('الواجبات والدراسة — '+(hasMid||hasTeen?'جلسة مشتركة':'أدوات إبداع وأنشطة'));
+      if(hasTeen){B.push('مساعدة المراهق/ة في تنظيم روتين دراسي مستقل');}
+    }
+    if(needs.shelter){
+      A.push('المسؤول/ة الأول/ى عند الإنذار — قيادة الأطفال للملجأ');
+      B.push('الفحص السريع — '+(hasBaby?'حمل الرضيع/ة':'التأكد من دخول الجميع')+' وإغلاق الأبواب');
+      A.push('الحفاظ على الهدوء أثناء الإنذار — غناء، تنفس عميق، احتضان');
+    }
+    if(needs.house){
+      B.push('التنظيف الأساسي والترتيب — استعادة الإحساس بالنظام');
+      A.push('الغسيل، التسوق، إدارة الإمدادات');
+    }
+    if(needs.self){
+      A.push('خصص/ي لنفسك ساعة يومياً — بدون أطفال، بدون أفكار');
+      B.push('خصص/ي لنفسك ساعة يومياً — حركة، هدوء، حديث مع صديق/ة');
+    }
+    if(needs.outside){
+      A.push('التواصل مع العائلة الممتدة وتبادل الأخبار');
+      B.push('التواصل مع الروضة / المدرسة / المجتمع');
+    }
+    if(!anyKid){
+      A=['إدارة شؤون البيت اليومية','متابعة المعلومات والأخبار'];
+      B=['الاعتناء بالاحتياجات الشخصية','الحفاظ على التواصل مع المحيط'];
+    }
+    blocks.push(
+      {name:'الوالد/ة أ', role:'', theme:'ph-teal',  avatar:'🧑', tasks:A},
+      {name:'الوالد/ة ب', role:'', theme:'ph-amber', avatar:'🧑', tasks:B}
+    );
+    return {blocks:blocks, note:null, help:null};
+  }
+
+  /* ──── والد/ة واحد/ة ──── */
+  if(sit==='one_mil'||sit==='single'||sit==='one_avail'){
+    var T=[];
+
+    if(needs.shelter){
+      T.push('عند الإنذار: خذ/ي '+(hasBaby?'الرضيع/ة و':'')+'الأطفال إلى الملجأ — أنت/ِ قائد/ة الجميع');
+      T.push('ضع/ي وسادة وبطانية صغيرة جاهزة عند مدخل الملجأ');
+    }
+    if(needs.food){
+      T.push('تحضير وجبات بسيطة وسريعة — '+(hasBaby?'بما فيها طعام الرضيع/ة مسبقاً':'معكرونة، بيض، ساندويتش'));
+      T.push('الاحتفاظ بمؤونة خفيفة: بسكويت، معلبات، ما يحب الأطفال');
+    }
+    if(needs.sleep){
+      if(hasBaby){T.push('حاول/ي النوم حين ينام الرضيع/ة — حتى ساعة واحدة تستحق');}
+      if(hasSmall){T.push('روتين مسائي قصير وثابت — الأطفال الصغار يتصرفون أفضل مع الروتين');}
+      T.push('اطلب/ي المساعدة ليلاً عند الضرورة — جار/ة، صديق/ة، عائلة');
+    }
+    if(needs.emo){
+      T.push('وقت شخصي قصير مع كل طفل/ة — حتى 5 دقائق على انفراد تحدث فرقاً');
+      T.push('انتبه/ي للعلامات الصعبة: تراجع، مخاوف جديدة، تغيرات في النوم والأكل');
+      if(hasTeen){T.push('أعطِ/ي المراهق/ة دوراً — مساعدة الإخوة الصغار، التسوق، الطهي');}
+    }
+    if(needs.school){
+      T.push('لا تضغط/ي على الدراسة وقت الأزمات — روتين خفيف يكفي');
+      if(hasTeen){T.push('للمراهق/ة: أتح/ي له/ا إدارة دراسته/ا بنفسه/ا — ثق/ي به/ا');}
+    }
+    if(needs.house){
+      T.push('اخفض/ي المعايير — لا بأس أن البيت ليس مثالياً الآن');
+      if(hasMid||hasTeen){T.push('أعطِ/ي الأطفال الأكبر أدواراً في البيت — هذا يساعدهم أيضاً');}
+    }
+    if(needs.self){
+      T.push('ساعة هدوء يومية — حين ينام الأطفال أو يجلسون أمام الشاشة قليلاً');
+      T.push('محادثة يومية مع شخص بالغ — صديق/ة، أحد الوالدين، أخ/أخت — حتى لو قصيرة');
+    }
+    if(needs.outside){
+      T.push('أطلع/ي أحد أفراد العائلة مرة يومياً — لا تحمل/ي كل شيء وحدك/ِ');
+    }
+    var alone = sit==='single' ?
+      'أنت/ِ تواجه/ين الأمر وحدك/ِ — هذا صعب جداً. المهام هنا مرتبة حسب الأولوية، ليس عليك/ِ فعل كل شيء.' :
+      sit==='one_mil' ?
+      'شريكك/ِ في الخدمة العسكرية. أنت/ِ تدير/ين الأمور وحدك/ِ الآن — هذا صعب جداً ومقدّر كثيراً.' :
+      'شريكك/ِ غير متاح/ة الآن. المهام مرتبة حسب الأولوية — الأهم أولاً.';
+
+    if(T.length===0) T.push('أخذ قسط من الراحة','طلب المساعدة من المحيطين','عدم محاولة فعل كل شيء');
+
+    blocks.push({name:'أنت/ِ', role:'تفعل/ين كل شيء — حسب الأولوية', theme:'ph-teal', avatar:'💪', tasks:T});
+    var helpItems = [
+      {icon:'👵', label:'الجدة/الجد',   val:'يمكنهم مساعدتك مع الأطفال'},
+      {icon:'🏘', label:'جار/ة',         val:'للمراقبة ساعة أو اثنتين'},
+      {icon:'👥', label:'صديق/ة',        val:'حديث / تسوق / مساعدة'},
+      {icon:'🏫', label:'الشبكة الاجتماعية', val:'روضة / مدرسة / مجتمع'},
+    ];
+    return {blocks:blocks, note:alone, help:helpItems};
+  }
+
+  /* ──── كلاهما في الخدمة ──── */
+  if(sit==='two_mil'){
+    var G=[], C=[];
+    G.push('من المسؤول/ة عن وقت النوم والاستيقاظ؟');
+    G.push('من يأخذ الأطفال '+(needs.shelter?'إلى الملجأ':'إلى الروضة/المدرسة')+'؟');
+    G.push('من المسؤول/ة عن الوجبات؟');
+    G.push('من هو/هي نقطة الاتصال الأولى مع الوالدين؟');
+
+    if(needs.emo){
+      C.push('مكالمة فيديو يومية مع الأطفال — حتى لو قصيرة تقوّي كثيراً');
+      C.push('إرسال رسالة صوتية — "أحبكم، كل شيء بخير"');
+    }
+    if(needs.shelter){
+      G.push('التأكد من أن المربي/ة يعرف/تعرف أين يوجد الملجأ');
+    }
+    C.push('البقاء على تواصل مع المربي/ة — مرة على الأقل يومياً');
+    C.push('عدم توقع أن يكون الروتين مثالياً — "مقبول" يكفي الآن');
+
+    blocks.push(
+      {name:'المربي/ة المؤقت/ة', role:'يدير/تدير المنزل', theme:'ph-slate', avatar:'🏠', tasks:G},
+      {name:'الوالدان', role:'عن بُعد — تواصل يومي', theme:'ph-amber', avatar:'🎖', tasks:C}
+    );
+    var note2='كلاكما في الخارج — هذا وضع صعب جداً. الأطفال في أيدٍ أمينة. المهام هنا للتنسيق مع المربي/ة.';
+    return {blocks:blocks, note:note2, help:null};
+  }
+
+  return {blocks:[], note:'اختر/ي وضعاً لرؤية التوزيع', help:null};
+}
+
+/* ── SIREN TASKS ── */
+function buildSirenTasks(sit, kids){
+  var hasBaby  = kids.baby  > 0;
+  var hasSmall = kids.small > 0;
+  var hasMid   = kids.mid   > 0;
+
+  if(sit==='two'||sit==='extended'){
+    return [
+      {name:'الوالد/ة أ', icon:'🧑', tasks:[
+        hasBaby ?'أحمل الرضيع/ة واركض/ي إلى الملجأ' : 'قُد/ي الأطفال الصغار إلى الملجأ',
+        'اجلس/ي مع الأطفال — تنفس عميق، احتضان، أغنية',
+        hasSmall||hasBaby ? 'احتضن/ي وغطّ/ي — الجسد بجانب الجسد يُهدئ' : 'حافظ/ي على الهدوء والسكينة',
+      ]},
+      {name:'الوالد/ة ب', icon:'🧑', tasks:[
+        'تأكد/ي أن الجميع داخل الملجأ وأغلق/ي الأبواب',
+        hasMid ? 'وجّه/ي الأطفال الأكبر — ثق/ي بهم' : 'ساعد/ي الوالد/ة أ مع الأطفال',
+        'تحقق/ي ألا يوجد أحد بقي في الخارج',
+      ]},
+    ];
+  }
+  if(sit==='one_mil'||sit==='single'||sit==='one_avail'){
+    return null;
+  }
+  if(sit==='two_mil'){
+    return [{name:'المربي/ة', icon:'🏠', tasks:[
+      'خذ/ي جميع الأطفال واركض/ي إلى الملجأ',
+      hasBaby ? 'الرضيع/ة في يديك — الأطفال الأكبر يمشون أمامك' : 'عدّ/ي الأطفال — تأكدي أن الجميع في الداخل',
+      'اجلسوا معاً — تنفس، احتضان، قصة مطمئنة',
+    ]}];
+  }
+  return [];
+}
+
+/* ══ STATE ══ */
+var S={sit:null, kids:{baby:0,small:0,mid:0,teen:0}, needs:{}, done:{}};
+var hist=[];
+var PROG={'s-intro':0,'s-sit':20,'s-kids':42,'s-needs':64,'s-tasks':100};
+
+function show(id,push){
+  if(push!==false)hist.push(id);
+  document.getElementById('prog-fill').style.width=(PROG[id]||50)+'%';
+  document.getElementById('root').innerHTML=render(id);
+  bind(id);
+  window.scrollTo(0,0);
+}
+function goBack(){hist.pop();var p=hist.pop()||'s-intro';show(p,false);}
+
+/* ══ SIREN SCREEN ══ */
+function openSiren(){
+  var ss=document.getElementById('siren-screen');
+  ss.classList.remove('hidden');
+  var blocks=buildSirenTasks(S.sit,S.kids);
+  var sit=S.sit;
+  var kids=S.kids;
+  var hasBaby=kids.baby>0;
+  var isSingle=sit==='one_mil'||sit==='single'||sit==='one_avail';
+
+  var html='<div class="siren-hdr">'+
+    '<div style="font-size:22px;font-weight:900;color:#fff;">🚨 إنذار الآن!</div>'+
+    '<button class="siren-close" id="sclose">انتهى ✓</button>'+
+  '</div>'+
+  '<div class="siren-title">ماذا نفعل — الآن</div>'+
+  '<div class="siren-cards">';
+
+  if(isSingle){
+    html+='<div class="siren-single-note">'+
+      (hasBaby?'خذ/ي الرضيع/ة، خذ/ي الأطفال — إلى الملجأ فوراً. أنت/ِ أولاً — ثم هم.':
+               'خذ/ي الأطفال واركض/ي إلى الملجأ. عدّهم. تنفس/ي.')+
+    '</div>'+
+    '<div class="siren-card"><div class="siren-task-list">'+
+      (hasBaby?'<div class="siren-task"><div class="siren-bullet"></div>الرضيع/ة — في يديك. لا تتركه/ا.</div>':'')+''+
+      '<div class="siren-task"><div class="siren-bullet"></div>الأطفال الأكبر — يمشون أمامك مباشرة إلى الملجأ</div>'+
+      '<div class="siren-task"><div class="siren-bullet"></div>أغلق/ي الأبواب. اجلسوا معاً.</div>'+
+      '<div class="siren-task"><div class="siren-bullet"></div>تنفس/ي واحتضن/ي — هم يشعرون بك</div>'+
+    '</div></div>';
+  } else if(blocks&&blocks.length){
+    blocks.forEach(function(b){
+      html+='<div class="siren-card">'+
+        '<div class="siren-card-hdr"><div class="siren-card-icon">'+b.icon+'</div><div class="siren-card-name">'+b.name+'</div></div>'+
+        '<div class="siren-task-list">'+b.tasks.map(function(t){
+          return '<div class="siren-task"><div class="siren-bullet"></div>'+t+'</div>';
+        }).join('')+'</div>'+
+      '</div>';
+    });
+  } else {
+    html+='<div class="siren-single-note">إلى الملجأ — الآن. معاً.</div>';
+  }
+  html+='</div>';
+  ss.innerHTML=html;
+  document.getElementById('sclose').addEventListener('click',closeSiren);
+  window.scrollTo(0,0);
+}
+function closeSiren(){
+  document.getElementById('siren-screen').classList.add('hidden');
+}
+
+/* ══ RENDER ══ */
+function render(id){
+  if(id==='s-intro')return rIntro();
+  if(id==='s-sit')  return rSit();
+  if(id==='s-kids') return rKids();
+  if(id==='s-needs')return rNeeds();
+  if(id==='s-tasks')return rTasks();
+  return '';
+}
+
+function rIntro(){
+  return '<div class="screen" style="justify-content:center;gap:.6rem;text-align:center;">'+
+    '<div style="font-size:60px;margin-bottom:.8rem;filter:drop-shadow(0 4px 12px rgba(15,74,68,.18));">🏠</div>'+
+    '<div class="eyebrow">وقت الطوارئ</div>'+
+    '<div class="title">من يفعل ماذا؟</div>'+
+    '<div class="sub">توزيع الأعباء بشكل ذكي<br>وفقاً لوضعكم</div>'+
+    '<div class="card" style="margin-bottom:1.6rem;text-align:right;">'+
+      '<div style="font-size:14px;font-weight:700;color:#0F4A44;margin-bottom:.6rem;">هذه الأداة تساعد حين:</div>'+
+      '<div style="display:flex;flex-direction:column;gap:7px;">'+
+        ['لا يوجد وقت للتداول حول من يفعل ماذا','كلا الوالدين متعبان ومرهقان','أحد الوالدين غير موجود/ة','مضت أسابيع وهذا مستمر'].map(function(t){
+          return '<div style="display:flex;align-items:flex-start;gap:8px;font-size:14px;color:rgba(28,43,43,.7);line-height:1.5;">'+
+            '<span style="color:#0F4A44;font-weight:700;flex-shrink:0;">✓</span>'+t+'</div>';
+        }).join('')+
+      '</div>'+
+    '</div>'+
+    '<button class="main-btn" id="start-btn">لنرتب الأمور ←</button>'+
+  '</div>';
+}
+
+function rSit(){
+  var btns=SITUATIONS.map(function(s){
+    var sel=S.sit===s.id;
+    var cls='sit-card'+(sel?' sel':'')+(s.full?' full':'');
+    return '<div class="'+cls+'" data-sid="'+s.id+'">'+
+      '<span class="sit-icon">'+s.icon+'</span>'+
+      '<div class="sit-text">'+
+        '<div class="sit-label">'+s.label+'</div>'+
+        '<div class="sit-note">'+s.note+'</div>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+  return '<div class="screen">'+
+    '<div class="back-row">'+
+      '<button class="back-btn" id="bbtn">← رجوع</button>'+
+      (S.sit?'<button class="siren-btn" id="siren-btn">🚨 إنذار الآن</button>':'<div></div>')+
+    '</div>'+
+    '<div class="eyebrow">الخطوة 1 من 3</div>'+
+    '<div class="title">ما هو وضعكم؟</div>'+
+    '<div class="sub">اختر/ي ما يناسبك/ِ الآن</div>'+
+    '<div class="sit-grid">'+btns+'</div>'+
+    '<button class="main-btn" id="mbtn"'+(S.sit?'':' disabled')+'>التالي ←</button>'+
+  '</div>';
+}
+
+function rKids(){
+  var ageRows=AGE_GROUPS.map(function(ag){
+    var n=S.kids[ag.id]||0;
+    return '<div style="display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid rgba(28,43,43,.07);">'+
+      '<div style="display:flex;align-items:center;gap:10px;">'+
+        '<span style="font-size:22px;">'+ag.icon+'</span>'+
+        '<div>'+
+          '<div style="font-size:14px;font-weight:700;color:#1C2B2B;">'+ag.label+'</div>'+
+          '<div style="font-size:11px;color:rgba(28,43,43,.45);">عمر '+ag.age+'</div>'+
+        '</div>'+
+      '</div>'+
+      '<div style="display:flex;align-items:center;gap:10px;">'+
+        '<button class="count-ctrl" data-ag="'+ag.id+'" data-dir="-1">−</button>'+
+        '<div style="font-size:18px;font-weight:900;color:#8C5A00;min-width:20px;text-align:center;">'+n+'</div>'+
+        '<button class="count-ctrl" data-ag="'+ag.id+'" data-dir="1">+</button>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+  var total=Object.values(S.kids).reduce(function(a,b){return a+b;},0);
+  return '<div class="screen">'+
+    '<div class="back-row">'+
+      '<button class="back-btn" id="bbtn">← رجوع</button>'+
+      '<button class="siren-btn" id="siren-btn">🚨 إنذار الآن</button>'+
+    '</div>'+
+    '<div class="eyebrow">الخطوة 2 من 3</div>'+
+    '<div class="title">كم طفلاً وما أعمارهم؟</div>'+
+    '<div class="sub">هذا سيساعد في توزيع المهام بشكل صحيح</div>'+
+    '<div class="card">'+ageRows+''+
+      '<div style="padding-top:10px;font-size:13px;color:rgba(28,43,43,.45);text-align:center;">'+
+        (total===0?'يمكن المتابعة بدون أطفال — توزيع للزوجين':total+' أطفال في المجموع')+
+      '</div>'+
+    '</div>'+
+    '<button class="main-btn" id="mbtn">التالي ←</button>'+
+  '</div>';
+}
+
+function rNeeds(){
+  var btns=NEEDS.map(function(n){
+    var sel=S.needs[n.id];
+    return '<div class="need-btn'+(sel?' sel':'')+'" data-nid="'+n.id+'">'+
+      '<span class="need-icon">'+n.icon+'</span>'+
+      '<span class="need-lbl">'+n.label+'</span>'+
+    '</div>';
+  }).join('');
+  var anyNeeds=Object.values(S.needs).some(Boolean);
+  return '<div class="screen">'+
+    '<div class="back-row">'+
+      '<button class="back-btn" id="bbtn">← رجوع</button>'+
+      '<button class="siren-btn" id="siren-btn">🚨 إنذار الآن</button>'+
+    '</div>'+
+    '<div class="eyebrow">الخطوة 3 من 3</div>'+
+    '<div class="title">ما الذي يضغط الآن؟</div>'+
+    '<div class="sub">اختر/ي كل ما هو ذو صلة — يمكن اختيار أكثر من واحد</div>'+
+    '<div class="needs-grid">'+btns+'</div>'+
+    '<button class="main-btn" id="mbtn"'+(anyNeeds?'':' disabled')+'>أرني التوزيع ←</button>'+
+  '</div>';
+}
+
+function rTasks(){
+  var result=buildTasks(S.sit, S.kids, S.needs);
+  var blocksHtml=result.blocks.map(function(b,bi){
+    var tasks=b.tasks.map(function(t,ti){
+      var key=bi+'-'+ti;
+      var isDone=S.done[key];
+      return '<div class="task-item">'+
+        '<div class="task-check'+(isDone?' done':'')+'" data-key="'+key+'">'+(isDone?'✓':'')+'</div>'+
+        '<div class="task-txt'+(isDone?' done':'')+'">'+t+'</div>'+
+      '</div>';
+    }).join('');
+    return '<div class="person-block">'+
+      '<div class="person-hdr '+b.theme+'">'+
+        '<div class="person-avatar">'+b.avatar+'</div>'+
+        '<div><div class="person-name">'+b.name+'</div><div class="person-role">'+b.role+'</div></div>'+
+      '</div>'+
+      '<div class="person-tasks">'+tasks+'</div>'+
+    '</div>';
+  }).join('');
+
+  var noteHtml='';
+  if(result.note){
+    noteHtml='<div class="alone-note"><strong>💛 ملاحظة</strong>'+result.note+'</div>';
+  }
+  var helpHtml='';
+  if(result.help){
+    helpHtml='<div style="width:100%;max-width:520px;font-size:11px;font-weight:700;letter-spacing:1px;color:rgba(28,43,43,.4);text-transform:uppercase;margin-bottom:.5rem;">من يمكنه/ا المساعدة</div>'+
+    '<div class="help-grid">'+result.help.map(function(h){
+      return '<div class="help-card">'+
+        '<div class="help-icon">'+h.icon+'</div>'+
+        '<div class="help-lbl">'+h.label+'</div>'+
+        '<div class="help-val">'+h.val+'</div>'+
+      '</div>';
+    }).join('')+'</div>';
+  }
+
+  return '<div class="screen">'+
+    '<div class="back-row">'+
+      '<button class="back-btn" id="bbtn">← تغيير الإعدادات</button>'+
+      '<button class="siren-btn" id="siren-btn">🚨 إنذار الآن</button>'+
+    '</div>'+
+    '<div class="title">توزيع الأعباء</div>'+
+    '<div class="sub" style="margin-bottom:.8rem;">ضع/ي علامة ✓ عند الانتهاء من المهمة</div>'+
+    noteHtml+
+    blocksHtml+
+    helpHtml+
+    '<div style="height:.5rem;"></div>'+
+    '<button class="ghost-btn" id="restart">↺ ابدأ من جديد</button>'+
+  '</div>';
+}
+
+/* ══ BIND ══ */
+function bind(id){
+  var bb=document.getElementById('bbtn');
+  if(bb)bb.addEventListener('click',goBack);
+  var sb=document.getElementById('siren-btn');
+  if(sb)sb.addEventListener('click',openSiren);
+
+  if(id==='s-intro'){
+    document.getElementById('start-btn').addEventListener('click',function(){show('s-sit');});
+  }
+  if(id==='s-sit'){
+    document.querySelectorAll('[data-sid]').forEach(function(b){
+      b.addEventListener('click',function(){
+        S.sit=b.getAttribute('data-sid');
+        show('s-sit');
+      });
+    });
+    var mb=document.getElementById('mbtn');
+    if(mb)mb.addEventListener('click',function(){show('s-kids');});
+  }
+  if(id==='s-kids'){
+    document.querySelectorAll('[data-ag]').forEach(function(b){
+      b.addEventListener('click',function(){
+        var ag=b.getAttribute('data-ag');
+        var dir=parseInt(b.getAttribute('data-dir'));
+        S.kids[ag]=Math.max(0,Math.min(6,(S.kids[ag]||0)+dir));
+        show('s-kids');
+      });
+    });
+    document.getElementById('mbtn').addEventListener('click',function(){show('s-needs');});
+  }
+  if(id==='s-needs'){
+    document.querySelectorAll('[data-nid]').forEach(function(b){
+      b.addEventListener('click',function(){
+        var nid=b.getAttribute('data-nid');
+        S.needs[nid]=!S.needs[nid];
+        show('s-needs');
+      });
+    });
+    var mb=document.getElementById('mbtn');
+    if(mb)mb.addEventListener('click',function(){
+      if(Object.values(S.needs).some(Boolean)){S.done={};show('s-tasks');}
+    });
+  }
+  if(id==='s-tasks'){
+    document.querySelectorAll('.task-check').forEach(function(c){
+      c.addEventListener('click',function(){
+        var k=c.getAttribute('data-key');
+        S.done[k]=!S.done[k];
+        show('s-tasks');
+      });
+    });
+    var rb=document.getElementById('restart');
+    if(rb)rb.addEventListener('click',function(){
+      S={sit:null,kids:{baby:0,small:0,mid:0,teen:0},needs:{},done:{}};
+      hist=[];show('s-sit');
+    });
+  }
+}
+
+function init(){hist=[];show('s-intro');}
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',init);}else{init();}
+})();
+</script>
+</body>
+</html>
